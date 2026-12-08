@@ -52,6 +52,7 @@ class CommandParserTest {
     @Test
     void parsesCommandsWithoutArguments() {
         assertEquals(new Command.Status(), parser.parse("status"));
+        assertEquals(new Command.Stats(), parser.parse("stats"));
         assertEquals(new Command.Help(), parser.parse("help"));
         assertEquals(new Command.Exit(), parser.parse("exit"));
         assertEquals(new Command.Exit(), parser.parse("quit"));
@@ -121,6 +122,7 @@ class CommandParserTest {
         assertEquals("Usage: call <floor> up|down", errorFor("call 5"));
         assertEquals("Usage: call <floor> up|down", errorFor("call 5 up now"));
         assertEquals("Usage: status", errorFor("status 2"));
+        assertEquals("Usage: stats", errorFor("stats 2"));
     }
 
     @Test
@@ -145,7 +147,7 @@ class CommandParserTest {
     @Test
     void helpListsEveryCommand() {
         String help = parser.helpText();
-        for (String name : new String[] {"call", "select", "strategy", "step", "status",
+        for (String name : new String[] {"call", "select", "strategy", "step", "status", "stats",
                 "maintenance", "display", "help", "exit"}) {
             assertTrue(help.contains(name), "help text should mention " + name);
         }

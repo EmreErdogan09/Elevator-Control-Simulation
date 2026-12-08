@@ -31,6 +31,10 @@ public sealed interface Command {
     record Status() implements Command {
     }
 
+    /** {@code stats}: prints average/longest wait, floors travelled and completed requests. */
+    record Stats() implements Command {
+    }
+
     /** {@code maintenance <elevator> on|off}. */
     record Maintenance(int elevatorId, boolean on) implements Command {
     }

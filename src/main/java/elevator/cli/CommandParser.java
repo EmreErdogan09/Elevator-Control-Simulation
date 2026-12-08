@@ -29,6 +29,7 @@ public final class CommandParser {
             "                                  change the dispatch algorithm",
             "  step [n]                        advance the simulation n ticks (default 1)",
             "  status                          show every elevator",
+            "  stats                           show waiting times and floors travelled",
             "  maintenance <elevator> on|off   take an elevator out of / back into service",
             "  display on|off                  turn the floor and car displays on or off",
             "  help                            show this list",
@@ -69,6 +70,7 @@ public final class CommandParser {
             case "strategy" -> parseStrategy(tokens);
             case "step" -> parseStep(tokens);
             case "status" -> noArguments(tokens, "status", new Command.Status());
+            case "stats" -> noArguments(tokens, "stats", new Command.Stats());
             case "maintenance" -> parseMaintenance(tokens);
             case "display" -> parseDisplay(tokens);
             case "help" -> noArguments(tokens, "help", new Command.Help());
