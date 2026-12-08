@@ -106,6 +106,28 @@ class ElevatorControllerTest {
         assertEquals(1, controller.getCompletedRequests());
     }
 
+    @Test
+    void callReportedTwiceIsCountedOnce() {
+        controller.callElevator(4, Direction.DOWN);
+        controller.step();
+
+        controller.requestCompleted(e1, Request.external(4, Direction.DOWN));
+        controller.requestCompleted(e1, Request.external(4, Direction.DOWN));
+
+        assertEquals(1, controller.getCompletedRequests());
+        assertEquals(1.0, controller.getAverageWaitTicks());
+    }
+
+    @Test
+    void callStillInTheQueueIsNotServedByAnotherStop() {
+        controller.callElevator(4, Direction.DOWN); // goes to e1 (all at floor 0, lowest id)
+        assertEquals(1, e1.getReceived().size());
+
+        // e1 reports another request at floor 4; the call is still in its queue, so it is not served yet.
+        controller.requestCompleted(e1, Request.internal(4));
+        assertTrue(controller.getFloorPanel(4).isLightOn(Direction.DOWN));
+    }
+
     // ------------------------------------------------------------ pending calls
 
     @Test

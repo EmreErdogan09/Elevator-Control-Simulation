@@ -26,6 +26,13 @@ import java.util.function.BiFunction;
  * <p>
  * Time is counted in ticks ({@link #step()}); waiting times are measured from
  * a floor call until an elevator reports it as served.
+ * <p>
+ * The controller remembers which elevator each call was given to. An elevator
+ * may keep only one request per floor, or ignore a call for the floor whose
+ * door is already open; such a call is never reported back. So a call also
+ * counts as served when its elevator stops at that floor for another request,
+ * or when it was given to an elevator that is already there and did not queue
+ * it. Each call is counted once, even if it is reported again later.
  */
 public class ElevatorController implements ElevatorMediator {
 
@@ -37,6 +44,8 @@ public class ElevatorController implements ElevatorMediator {
     private final List<Request> pending = new ArrayList<>();
     /** Every floor call not served yet, with the tick it was made at. */
     private final Map<Request, Integer> callTicks = new HashMap<>();
+    /** Floor calls given to an elevator and not served yet. */
+    private final Map<Request, Elevator> assignedTo = new HashMap<>();
 
     private int tick;
     private int completedRequests;
@@ -89,15 +98,17 @@ public class ElevatorController implements ElevatorMediator {
 
     @Override
     public void requestCompleted(Elevator elevator, Request request) {
-        completedRequests++;
-        if (request.getType() == RequestType.EXTERNAL) {
-            panels.get(request.getFloor()).turnOffLight(request.getDirection());
-            Integer madeAt = callTicks.remove(request);
-            if (madeAt != null) {
-                int wait = tick - madeAt;
-                servedCalls++;
-                totalWaitTicks += wait;
-                longestWaitTicks = Math.max(longestWaitTicks, wait);
+        if (request.getType() == RequestType.INTERNAL) {
+            completedRequests++;
+        } else {
+            callServed(request);
+        }
+        // The elevator has stopped at this floor, so it has also served any call
+        // for this floor it was given but did not keep in its queue.
+        for (Request call : List.copyOf(assignedTo.keySet())) {
+            if (assignedTo.get(call) == elevator && call.getFloor() == request.getFloor()
+                    && !elevator.getRequests().contains(call)) {
+                callServed(call);
             }
         }
         retryPending();
@@ -207,8 +218,33 @@ public class ElevatorController implements ElevatorMediator {
         if (chosen == null) {
             return false;
         }
+        assignedTo.put(request, chosen);
         chosen.addRequest(request);
+        // An elevator whose door is already open at this floor serves the call on
+        // the spot without queueing it, and will never report it: count it now.
+        if (callTicks.containsKey(request) && chosen.getCurrentFloor() == request.getFloor()
+                && !chosen.getRequests().contains(request)) {
+            callServed(request);
+        }
         return true;
+    }
+
+    /**
+     * Records a floor call as served: turns off its panel light and updates the
+     * statistics. Does nothing if the call was already counted.
+     */
+    private void callServed(Request call) {
+        Integer madeAt = callTicks.remove(call);
+        if (madeAt == null) {
+            return;
+        }
+        assignedTo.remove(call);
+        panels.get(call.getFloor()).turnOffLight(call.getDirection());
+        completedRequests++;
+        int wait = tick - madeAt;
+        servedCalls++;
+        totalWaitTicks += wait;
+        longestWaitTicks = Math.max(longestWaitTicks, wait);
     }
 
     private void retryPending() {
