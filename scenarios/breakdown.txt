@@ -1,0 +1,50 @@
+# Scenario: an elevator breaks down during the morning rush
+# A 10-floor building (floors 0-9) with 3 elevators. Elevator 2 goes out of
+# service while it still has floor calls to serve; those calls must move to the
+# other elevators and none may be lost. It comes back into service later.
+#
+# Run the same file once per strategy and compare the 'stats' at the end:
+#   java -jar target/elevator.jar --strategy nearest   < scenarios/breakdown.txt
+#   java -jar target/elevator.jar --strategy direction < scenarios/breakdown.txt
+#   java -jar target/elevator.jar --strategy workload  < scenarios/breakdown.txt
+# 1 tick is assumed to be about 3 seconds.
+
+display off
+
+select 1 6
+select 3 8
+call 0 up
+step 2
+call 4 up
+call 7 down
+call 0 up
+step 2
+call 5 down
+call 2 up
+step 1
+
+# Elevator 2 breaks down; its calls go to elevators 1 and 3
+maintenance 2 on
+status
+step 2
+call 0 up
+call 6 down
+step 3
+call 3 up
+call 9 down
+step 3
+call 0 up
+call 1 up
+step 4
+
+# The technician has finished
+maintenance 2 off
+call 8 down
+call 0 up
+step 3
+call 5 up
+
+# Let every car finish its trips
+step 40
+status
+stats

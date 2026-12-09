@@ -1,0 +1,50 @@
+# Scenario: morning rush (around 08:30-09:00)
+# A 10-floor office building (floors 0-9) with 3 elevators. Most people arrive
+# in the lobby (floor 0) and go up; a few move between floors.
+#
+# Run the same file once per strategy and compare the 'stats' at the end:
+#   java -jar target/elevator.jar --strategy nearest   < scenarios/morning-rush.txt
+#   java -jar target/elevator.jar --strategy direction < scenarios/morning-rush.txt
+#   java -jar target/elevator.jar --strategy workload  < scenarios/morning-rush.txt
+# 1 tick is assumed to be about 3 seconds.
+
+display off
+
+# The first full cars leave the lobby
+select 1 6
+select 2 8
+call 0 up
+step 2
+select 3 4
+call 3 up
+step 2
+call 0 up
+step 2
+call 0 up
+call 5 up
+step 3
+call 0 up
+call 2 up
+step 3
+call 0 up
+step 2
+call 6 up
+call 0 up
+step 3
+call 0 up
+call 4 up
+step 2
+call 0 up
+step 3
+call 7 up
+call 0 up
+step 4
+call 0 up
+step 3
+call 0 up
+call 1 up
+
+# Let every car finish its trips
+step 40
+status
+stats

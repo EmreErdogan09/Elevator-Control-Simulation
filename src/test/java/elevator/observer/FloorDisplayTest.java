@@ -43,12 +43,12 @@ class FloorDisplayTest {
     }
 
     @Test
-    void printsWhenAnElevatorLeavesItsFloor() {
+    void staysQuietWhenAnElevatorLeavesItsFloorButKeepsTracking() {
         e1.at(3, Direction.UP);
         e1.at(4, Direction.UP);
 
-        assertEquals(2, printedLines().length);
-        assertEquals("[Floor 3] E1: 4 ^", printedLines()[1]);
+        assertEquals(1, printedLines().length);
+        assertEquals("[Floor 3] E1: 4 ^", display.render());
     }
 
     @Test

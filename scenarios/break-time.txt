@@ -1,0 +1,50 @@
+# Scenario: break between lessons / lunch time
+# A 10-floor building (floors 0-9) with 3 elevators. Calls come from every
+# floor in both directions at about the same time.
+#
+# Run the same file once per strategy and compare the 'stats' at the end:
+#   java -jar target/elevator.jar --strategy nearest   < scenarios/break-time.txt
+#   java -jar target/elevator.jar --strategy direction < scenarios/break-time.txt
+#   java -jar target/elevator.jar --strategy workload  < scenarios/break-time.txt
+# 1 tick is assumed to be about 3 seconds.
+
+display off
+
+# Cars are spread over the building when the break starts
+select 2 5
+select 3 9
+step 10
+
+call 7 down
+call 2 up
+call 8 down
+call 4 up
+step 2
+call 6 down
+call 1 up
+call 9 down
+step 2
+call 3 down
+call 5 up
+call 0 up
+step 3
+call 7 down
+call 2 down
+call 4 up
+step 2
+call 8 down
+call 6 up
+call 1 up
+step 3
+call 5 down
+call 3 up
+call 9 down
+step 2
+call 0 up
+call 7 up
+call 4 down
+
+# Let every car finish its trips
+step 40
+status
+stats
