@@ -208,4 +208,23 @@ class ElevatorTest {
             return "RECORDING";
         }
     }
+
+    @Test
+    void releaseExternalRequestsKeepsPassengerDestinations() {
+        elevator.addRequest(Request.external(5, Direction.UP));
+        elevator.selectFloor(3);
+
+        List<Request> released = elevator.releaseExternalRequests();
+
+        assertEquals(List.of(Request.external(5, Direction.UP)), released);
+        assertEquals(List.of(Request.internal(3)), elevator.getRequests());
+    }
+
+    @Test
+    void releaseExternalRequestsWithNoFloorCallsReturnsNothing() {
+        elevator.selectFloor(4);
+
+        assertTrue(elevator.releaseExternalRequests().isEmpty());
+        assertEquals(List.of(Request.internal(4)), elevator.getRequests());
+    }
 }

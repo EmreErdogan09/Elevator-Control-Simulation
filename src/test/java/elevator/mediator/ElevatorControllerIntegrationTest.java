@@ -133,4 +133,70 @@ class ElevatorControllerIntegrationTest {
         assertFalse(controller.getFloorPanel(6).isLightOn(Direction.UP));
         assertEquals(0, controller.getElevator(2).getCurrentFloor(), "elevator 2 was not needed");
     }
+
+    @Test
+    void callsOfAnElevatorGoingIntoMaintenanceGoToAnother() {
+        ElevatorController controller = building(2);
+        controller.callElevator(7, Direction.DOWN);   // both at floor 0: elevator 1 gets it
+        run(controller, 2);                           // elevator 1 is on its way up
+
+        controller.setMaintenance(1, true);
+
+        assertTrue(controller.getElevator(1).getRequests().isEmpty());
+        assertEquals(List.of(Request.external(7, Direction.DOWN)), controller.getElevator(2).getRequests());
+        run(controller, 15);
+        assertEquals(7, controller.getElevator(2).getCurrentFloor());
+        assertFalse(controller.getFloorPanel(7).isLightOn(Direction.DOWN));
+        assertTrue(controller.getPendingRequests().isEmpty());
+    }
+
+    @Test
+    void reassignedCallKeepsItsOriginalWaitingTime() {
+        ElevatorController controller = building(2);
+        controller.callElevator(7, Direction.DOWN);   // made at tick 0
+        run(controller, 2);
+        controller.setMaintenance(1, true);           // elevator 2 starts from floor 0 at tick 2
+
+        run(controller, 15);
+
+        // 2 ticks lost + 7 floors + 2 ticks with the door open = served at tick 11
+        assertEquals(11, controller.getLongestWaitTicks());
+    }
+
+    @Test
+    void passengerDestinationsStayWithTheElevatorInMaintenance() {
+        ElevatorController controller = building(2);
+        controller.selectFloor(1, 5);
+        run(controller, 1);
+
+        controller.setMaintenance(1, true);
+
+        assertEquals(List.of(Request.internal(5)), controller.getElevator(1).getRequests());
+        assertTrue(controller.getElevator(2).getRequests().isEmpty());
+    }
+
+    @Test
+    void reassignedCallWaitsWhenNoOtherElevatorIsFree() {
+        ElevatorController controller = building(1);
+        controller.callElevator(7, Direction.DOWN);
+        run(controller, 2);
+
+        controller.setMaintenance(1, true);
+
+        assertEquals(List.of(Request.external(7, Direction.DOWN)), controller.getPendingRequests());
+        assertTrue(controller.getFloorPanel(7).isLightOn(Direction.DOWN));
+        controller.setMaintenance(1, false);
+        run(controller, 15);
+        assertFalse(controller.getFloorPanel(7).isLightOn(Direction.DOWN));
+    }
+
+    @Test
+    void floorsTravelledCountsEveryFloorMoved() {
+        ElevatorController controller = building(2);
+        controller.selectFloor(1, 4);
+        controller.selectFloor(2, 2);
+        run(controller, 20);
+
+        assertEquals(6, controller.getFloorsTravelled());
+    }
 }

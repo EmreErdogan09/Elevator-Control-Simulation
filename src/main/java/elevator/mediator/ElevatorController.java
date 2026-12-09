@@ -7,6 +7,7 @@ import elevator.model.RequestType;
 import elevator.strategy.DispatchStrategy;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,7 +23,8 @@ import java.util.function.BiFunction;
  *       elevator for each floor call can be swapped at runtime.</li>
  * </ul>
  * A call that no elevator can take (e.g. all are in maintenance) is kept as
- * pending and retried after every tick and every completed request.
+ * pending and retried after every tick and every completed request. When an
+ * elevator goes into maintenance, its floor calls are given to the others.
  * <p>
  * Time is counted in ticks ({@link #step()}); waiting times are measured from
  * a floor call until an elevator reports it as served.
@@ -52,6 +54,7 @@ public class ElevatorController implements ElevatorMediator {
     private int servedCalls;
     private long totalWaitTicks;
     private int longestWaitTicks;
+    private int floorsTravelled;
 
     /**
      * Creates a building with floors {@code 0 .. floorCount - 1} and elevators
@@ -136,7 +139,9 @@ public class ElevatorController implements ElevatorMediator {
     public void step() {
         tick++;
         for (Elevator elevator : elevators) {
+            int before = elevator.getCurrentFloor();
             elevator.step();
+            floorsTravelled += Math.abs(elevator.getCurrentFloor() - before);
         }
         retryPending();
     }
@@ -145,6 +150,7 @@ public class ElevatorController implements ElevatorMediator {
         Elevator elevator = getElevator(elevatorId);
         if (on) {
             elevator.enterMaintenance();
+            reassignCallsOf(elevator);
         } else {
             elevator.exitMaintenance();
             retryPending();
@@ -210,6 +216,11 @@ public class ElevatorController implements ElevatorMediator {
         return longestWaitTicks;
     }
 
+    /** Floors moved by all elevators together; a rough measure of energy use. */
+    public int getFloorsTravelled() {
+        return floorsTravelled;
+    }
+
     // ------------------------------------------------------------ helpers
 
     /** Asks the strategy for an elevator. Returns {@code false} if none was available. */
@@ -245,6 +256,27 @@ public class ElevatorController implements ElevatorMediator {
         servedCalls++;
         totalWaitTicks += wait;
         longestWaitTicks = Math.max(longestWaitTicks, wait);
+    }
+
+    /**
+     * An elevator went into maintenance: its floor calls go back to the other
+     * elevators, or wait as pending if none is free. Each call keeps the tick
+     * it was made at, so its waiting time is not reset. Passengers' own
+     * destinations stay with the elevator.
+     */
+    private void reassignCallsOf(Elevator elevator) {
+        elevator.releaseExternalRequests();
+        List<Request> orphaned = assignedTo.entrySet().stream()
+                .filter(entry -> entry.getValue() == elevator)
+                .map(Map.Entry::getKey)
+                .sorted(Comparator.comparing((Request call) -> callTicks.get(call))
+                        .thenComparingInt(Request::getFloor))
+                .toList();
+        for (Request call : orphaned) {
+            assignedTo.remove(call);
+            pending.add(call);
+        }
+        retryPending();
     }
 
     private void retryPending() {

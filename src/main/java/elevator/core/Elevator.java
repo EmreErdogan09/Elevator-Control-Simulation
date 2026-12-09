@@ -3,6 +3,7 @@ package elevator.core;
 import elevator.mediator.ElevatorMediator;
 import elevator.model.Direction;
 import elevator.model.Request;
+import elevator.model.RequestType;
 import elevator.observer.ElevatorObserver;
 import elevator.observer.ElevatorSubject;
 import elevator.state.ElevatorState;
@@ -92,6 +93,23 @@ public class Elevator implements ElevatorSubject {
             notifyObservers();
             mediator.requestCompleted(this, completed);
         }
+    }
+
+    /**
+     * Removes every floor call (EXTERNAL request) from the queue and returns them,
+     * so the controller can give them to another elevator. Passengers' own
+     * destinations (INTERNAL requests) stay with this car. Used when the car
+     * goes into maintenance.
+     */
+    public List<Request> releaseExternalRequests() {
+        List<Request> released = requests.stream()
+                .filter(request -> request.getType() == RequestType.EXTERNAL)
+                .toList();
+        if (!released.isEmpty()) {
+            requests.removeAll(released);
+            notifyObservers();
+        }
+        return released;
     }
 
     // ------------------------------------------------------------ behaviour (delegates to state)
